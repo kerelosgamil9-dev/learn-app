@@ -1,22 +1,38 @@
-/* Temporary design tokens. The real colors and fonts are decided in the design-system step. */
+/* Default design tokens (the design lab replaces them at runtime). */
 :root {
-  --bg: #f5f7f8;
+  --bg: #f3f6fa;
   --surface: #ffffff;
-  --text: #14232b;
-  --muted: #5b6b73;
-  --primary: #0f766e;
-  --line: #dbe3e6;
+  --surface-2: #e8eef6;
+  --text: #0f1b2d;
+  --muted: #55657a;
+  --primary: #0e7c86;
+  --on-primary: #ffffff;
+  --accent: #f2a33a;
+  --line: #d3dce8;
+  --success: #1f9d63;
+  --danger: #d64545;
+  --code-bg: #0f1b2d;
+  --code-text: #e6edf7;
+  --font-ui: 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
   --bar-height: 64px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1a20;
-    --surface: #152730;
-    --text: #e8f0f2;
-    --muted: #9db0b8;
-    --primary: #4fd1c5;
-    --line: #25404a;
+    --bg: #0b1220;
+    --surface: #121c2f;
+    --surface-2: #1a2740;
+    --text: #e6edf7;
+    --muted: #94a3b8;
+    --primary: #3cc8d3;
+    --on-primary: #06222a;
+    --accent: #f5b454;
+    --line: #22304a;
+    --success: #43c58a;
+    --danger: #ef6b6b;
+    --code-bg: #070d19;
+    --code-text: #e6edf7;
   }
 }
 
@@ -34,7 +50,7 @@ body,
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, 'Noto Sans Arabic', sans-serif;
+  font-family: var(--font-ui);
   font-size: 1rem;
   line-height: 1.8;
   -webkit-tap-highlight-color: transparent;
@@ -90,12 +106,7 @@ body {
   cursor: pointer;
 }
 
-.tabbar .icon {
-  display: block;
-  width: 24px;
-  height: 24px;
-}
-
+.tabbar .icon,
 .tabbar .icon svg {
   display: block;
   width: 24px;

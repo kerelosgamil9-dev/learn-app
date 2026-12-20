@@ -1,12 +1,19 @@
 {
   "name": "learn-app",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/cairo": "^5.0.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.0.0",
+    "@fontsource/jetbrains-mono": "^5.0.0",
+    "@fontsource/readex-pro": "^5.0.0",
+    "@fontsource/tajawal": "^5.0.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "6.2.1",
