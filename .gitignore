@@ -14,6 +14,8 @@ dist/
 .env.*
 *.keystore
 *.jks
+# Exception: the public debug key used only for test builds (not a secret)
+!ci/debug.keystore
 
 # Android build outputs
 android/app/build/
