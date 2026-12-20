@@ -1,0 +1,34 @@
+// All Arabic texts of the app live here, not inside the screens.
+// Adding English later = adding a similar file, without touching the screens.
+export const ar = {
+  nav: 'التنقل الرئيسي',
+  tabs: {
+    home: 'الرئيسية',
+    path: 'المسار',
+    review: 'المراجعة',
+    library: 'المكتبة',
+    me: 'أنا'
+  },
+  screens: {
+    home: {
+      title: 'الرئيسية',
+      body: 'ستظهر هنا مهامك اليومية وسلسلة أيام تعلّمك.'
+    },
+    path: {
+      title: 'المسار',
+      body: 'ستظهر هنا خريطة التعلّم بوحداتها ودروسها.'
+    },
+    review: {
+      title: 'المراجعة',
+      body: 'ستظهر هنا المفاهيم التي تحتاج إلى مراجعة.'
+    },
+    library: {
+      title: 'المكتبة',
+      body: 'ستظهر هنا المصطلحات والمفاهيم المحفوظة.'
+    },
+    me: {
+      title: 'أنا',
+      body: 'ستظهر هنا إنجازاتك وشهاداتك وإعداداتك.'
+    }
+  }
+};
