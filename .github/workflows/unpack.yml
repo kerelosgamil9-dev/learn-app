@@ -17,6 +17,16 @@ jobs:
             unzip -o "$f" -x ".github/*" -d .
             rm "$f"
           done
+          if [ -f _delete.txt ]; then
+            while IFS= read -r p || [ -n "$p" ]; do
+              p="${p%$'\r'}"
+              case "$p" in
+                ""|/*|*..*|.git|.git/*|.github|.github/*|incoming|incoming/*) continue ;;
+              esac
+              rm -rf -- "$p"
+            done < _delete.txt
+            rm -f _delete.txt
+          fi
       - name: Commit changes
         run: |
           git config user.name "github-actions"
