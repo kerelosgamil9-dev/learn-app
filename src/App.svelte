@@ -1,10 +1,10 @@
 <script>
   import Placeholder from './components/Placeholder.svelte';
-  import DesignLab from './components/DesignLab.svelte';
+  import LessonPreview from './components/LessonPreview.svelte';
+  import Settings from './components/Settings.svelte';
   import { ar } from './lib/ar.js';
   import { icons } from './lib/icons.js';
   import { settings, save } from './lib/settings.svelte.js';
-  import { applyTheme } from './lib/theme.js';
 
   // The five main sections of the app (the bottom bar).
   const tabs = ['home', 'path', 'review', 'library', 'me'].map((id) => ({
@@ -18,20 +18,15 @@
   let current = $state('home');
   const currentTab = $derived(tabs.find((t) => t.id === current));
 
-  // Follow the phone's light/dark setting when the mode is "auto".
-  let systemDark = $state(window.matchMedia('(prefers-color-scheme: dark)').matches);
-
+  // Apply the appearance settings to the page.
   $effect(() => {
-    const query = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (event) => {
-      systemDark = event.matches;
-    };
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  });
-
-  $effect(() => {
-    applyTheme(settings, systemDark);
+    const root = document.documentElement;
+    if (settings.mode === 'auto') {
+      root.removeAttribute('data-theme');
+    } else {
+      root.setAttribute('data-theme', settings.mode);
+    }
+    root.setAttribute('data-size', settings.size);
     save();
   });
 </script>
@@ -39,7 +34,9 @@
 <div class="shell">
   <main class="screen">
     {#if current === 'home'}
-      <DesignLab />
+      <LessonPreview />
+    {:else if current === 'me'}
+      <Settings />
     {:else}
       <Placeholder title={currentTab.title} body={currentTab.body} />
     {/if}

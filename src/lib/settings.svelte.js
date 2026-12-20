@@ -1,5 +1,6 @@
-const KEY = 'learn-app-design-lab';
-const defaults = { palette: 'a', font: 'tajawal', mode: 'auto', size: 'm' };
+// Appearance settings. Saved in the browser for now; the real storage layer replaces this later.
+const KEY = 'learn-app-settings';
+const defaults = { mode: 'auto', size: 'm' };
 
 function load() {
   try {
@@ -17,6 +18,6 @@ export function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(settings));
   } catch (error) {
-    // Ignore: these choices are only a convenience during the design step.
+    // Ignore: the settings only need to be remembered when storage is available.
   }
 }

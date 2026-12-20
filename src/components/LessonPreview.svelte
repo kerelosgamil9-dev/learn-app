@@ -1,98 +1,8 @@
-<script>
-  import { settings } from '../lib/settings.svelte.js';
-  import { palettes, fonts } from '../lib/themes.js';
-
-  const modes = [
-    { id: 'auto', label: 'تلقائي' },
-    { id: 'light', label: 'نهاري' },
-    { id: 'dark', label: 'ليلي' }
-  ];
-
-  const sizes = [
-    { id: 's', label: 'صغير' },
-    { id: 'm', label: 'متوسط' },
-    { id: 'l', label: 'كبير' }
-  ];
-</script>
-
-<div class="lab">
+<div class="preview">
   <header>
-    <h1>مختبر التصميم</h1>
-    <p class="muted">جرّب الألوان والخطوط واطّلع على شكل الدرس. هذه الشاشة مؤقتة وتختفي بعد أن نختار.</p>
+    <h1>معاينة درس</h1>
+    <p class="muted">شكل مؤقت لشاشة الدرس بالتصميم الذي اخترته.</p>
   </header>
-
-  <section>
-    <h2 class="group-title">الألوان</h2>
-    <div class="chips">
-      {#each Object.entries(palettes) as [id, p] (id)}
-        <button
-          type="button"
-          class="chip"
-          class:on={settings.palette === id}
-          aria-pressed={settings.palette === id}
-          onclick={() => (settings.palette = id)}
-        >
-          <span class="dots" aria-hidden="true">
-            <i style="background: {p.light.primary}"></i>
-            <i style="background: {p.light.accent}"></i>
-          </span>
-          {p.name}
-        </button>
-      {/each}
-    </div>
-  </section>
-
-  <section>
-    <h2 class="group-title">الخط</h2>
-    <div class="chips">
-      {#each Object.entries(fonts) as [id, f] (id)}
-        <button
-          type="button"
-          class="chip"
-          class:on={settings.font === id}
-          aria-pressed={settings.font === id}
-          style:font-family={f.family}
-          onclick={() => (settings.font = id)}
-        >
-          {f.name}
-        </button>
-      {/each}
-    </div>
-  </section>
-
-  <section>
-    <h2 class="group-title">الوضع</h2>
-    <div class="chips">
-      {#each modes as m (m.id)}
-        <button
-          type="button"
-          class="chip"
-          class:on={settings.mode === m.id}
-          aria-pressed={settings.mode === m.id}
-          onclick={() => (settings.mode = m.id)}
-        >
-          {m.label}
-        </button>
-      {/each}
-    </div>
-  </section>
-
-  <section>
-    <h2 class="group-title">حجم الخط</h2>
-    <div class="chips">
-      {#each sizes as s (s.id)}
-        <button
-          type="button"
-          class="chip"
-          class:on={settings.size === s.id}
-          aria-pressed={settings.size === s.id}
-          onclick={() => (settings.size = s.id)}
-        >
-          {s.label}
-        </button>
-      {/each}
-    </div>
-  </section>
 
   <article class="lesson" aria-label="معاينة درس">
     <div class="topline">
@@ -134,16 +44,16 @@
       </p>
     </details>
 
-    <div class="note">
+    <div class="callout note">
       <strong>خطأ شائع:</strong>
       لا تنسَ علامتي التنصيص حول الكلمة. بدونهما يظنّ بايثون أن الكلمة اسم متغيّر غير موجود،
       فيظهر خطأ.
     </div>
 
-    <div class="feedback ok">
+    <div class="callout ok">
       <strong>إجابة صحيحة.</strong> أحسنت، حصلت على 10 نقاط.
     </div>
-    <div class="feedback bad">
+    <div class="callout bad">
       <strong>الإجابة غير صحيحة بعد.</strong> اقرأ التلميح ثم جرّب مرة أخرى.
     </div>
 
@@ -155,76 +65,11 @@
 </div>
 
 <style>
-  .lab {
+  .preview {
     display: grid;
-    gap: 22px;
+    gap: 18px;
     max-width: 640px;
     margin-inline: auto;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: 1.6rem;
-    line-height: 1.4;
-  }
-
-  .muted {
-    margin: 4px 0 0;
-    color: var(--muted);
-  }
-
-  .group-title {
-    margin: 0 0 8px;
-    font-size: 0.95rem;
-    font-weight: 700;
-  }
-
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px 14px;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .chip.on {
-    border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 14%, var(--surface));
-    font-weight: 700;
-  }
-
-  .chip:focus-visible,
-  .btn:focus-visible,
-  summary:focus-visible {
-    outline: 3px solid var(--primary);
-    outline-offset: 2px;
-  }
-
-  .dots {
-    display: inline-flex;
-  }
-
-  .dots i {
-    display: block;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-  }
-
-  .dots i + i {
-    margin-inline-start: -4px;
   }
 
   .lesson {
@@ -340,29 +185,67 @@
     min-height: 44px;
     color: var(--primary);
     font-weight: 700;
+    list-style: none;
     cursor: pointer;
   }
 
-  .note,
-  .feedback {
-    padding: 12px 14px;
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::after {
+    content: '+';
+    margin-inline-start: auto;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  details[open] summary::after {
+    content: '−';
+  }
+
+  summary:focus-visible,
+  .btn:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* Callouts: a straight colored bar on the start side, clipped by the rounded corners. */
+  .callout {
+    position: relative;
+    overflow: hidden;
+    padding: 12px 18px;
     border-radius: 12px;
     background: var(--surface-2);
   }
 
-  .note {
-    border-inline-start: 5px solid var(--accent);
+  .callout::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 5px;
+    background: var(--accent);
+  }
+
+  .callout.note {
     background: color-mix(in srgb, var(--accent) 14%, var(--surface));
   }
 
-  .feedback.ok {
-    border-inline-start: 5px solid var(--success);
+  .callout.ok {
     background: color-mix(in srgb, var(--success) 14%, var(--surface));
   }
 
-  .feedback.bad {
-    border-inline-start: 5px solid var(--danger);
+  .callout.ok::before {
+    background: var(--success);
+  }
+
+  .callout.bad {
     background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  }
+
+  .callout.bad::before {
+    background: var(--danger);
   }
 
   .actions {
