@@ -30,5 +30,37 @@ export const ar = {
       title: 'أنا',
       body: 'ستظهر هنا إنجازاتك وشهاداتك وإعداداتك.'
     }
+  },
+  path: {
+    unit: 'الوحدة',
+    unavailable: 'قريباً'
+  },
+  // Short label above the title of each explanation step.
+  kinds: {
+    intro: 'مقدمة',
+    definition: 'تعريف',
+    why: 'لماذا؟',
+    analogy: 'تشبيه',
+    example: 'مثال',
+    walkthrough: 'شرح',
+    misconception: 'فكرة خاطئة',
+    mistake: 'خطأ شائع',
+    recap: 'ملخص'
+  },
+  lesson: {
+    close: 'إغلاق الدرس',
+    next: 'التالي',
+    back: 'السابق',
+    finish: 'إنهاء الشرح',
+    backToPath: 'العودة إلى المسار',
+    deeper: 'اشرح لي أعمق',
+    output: 'الناتج',
+    missing: 'هذا الدرس غير متاح حالياً.',
+    start: 'بداية موفقة، خذ وقتك ولا تستعجل.',
+    halfway: 'أنت في منتصف الدرس، استمر!',
+    lastStep: 'الخطوة الأخيرة في الشرح. بعدها الأسئلة.',
+    doneKind: 'انتهى الشرح',
+    doneTitle: 'أحسنت! أنهيت شرح الدرس',
+    doneBody: 'سنضيف الأسئلة هنا في خطوة قادمة من بناء التطبيق. الآن راجع ما تعلّمته:'
   }
 };

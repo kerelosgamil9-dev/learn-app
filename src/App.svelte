@@ -1,6 +1,7 @@
 <script>
   import Placeholder from './components/Placeholder.svelte';
-  import LessonPreview from './components/LessonPreview.svelte';
+  import Path from './components/Path.svelte';
+  import LessonPlayer from './components/LessonPlayer.svelte';
   import Settings from './components/Settings.svelte';
   import { ar } from './lib/ar.js';
   import { icons } from './lib/icons.js';
@@ -18,6 +19,28 @@
   let current = $state('home');
   const currentTab = $derived(tabs.find((t) => t.id === current));
 
+  // The lesson that is open (null = the main screens with the bottom bar).
+  // We use the browser history so the phone's Back button closes the lesson instead of the app.
+  let openLesson = $state(null);
+
+  function openLessonById(id) {
+    history.pushState({ lesson: id }, '');
+    openLesson = id;
+  }
+
+  function closeLesson() {
+    if (history.state && history.state.lesson) history.back();
+    else openLesson = null;
+  }
+
+  $effect(() => {
+    const onPop = (event) => {
+      openLesson = event.state && event.state.lesson ? event.state.lesson : null;
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  });
+
   // Apply the appearance settings to the page.
   $effect(() => {
     const root = document.documentElement;
@@ -31,28 +54,32 @@
   });
 </script>
 
-<div class="shell">
-  <main class="screen">
-    {#if current === 'home'}
-      <LessonPreview />
-    {:else if current === 'me'}
-      <Settings />
-    {:else}
-      <Placeholder title={currentTab.title} body={currentTab.body} />
-    {/if}
-  </main>
+{#if openLesson}
+  <LessonPlayer lessonId={openLesson} onexit={closeLesson} />
+{:else}
+  <div class="shell">
+    <main class="screen">
+      {#if current === 'path'}
+        <Path onopen={openLessonById} />
+      {:else if current === 'me'}
+        <Settings />
+      {:else}
+        <Placeholder title={currentTab.title} body={currentTab.body} />
+      {/if}
+    </main>
 
-  <nav class="tabbar" aria-label={ar.nav}>
-    {#each tabs as tab (tab.id)}
-      <button
-        type="button"
-        class:active={current === tab.id}
-        aria-current={current === tab.id ? 'page' : undefined}
-        onclick={() => (current = tab.id)}
-      >
-        <span class="icon">{@html tab.icon}</span>
-        <span class="label">{tab.label}</span>
-      </button>
-    {/each}
-  </nav>
-</div>
+    <nav class="tabbar" aria-label={ar.nav}>
+      {#each tabs as tab (tab.id)}
+        <button
+          type="button"
+          class:active={current === tab.id}
+          aria-current={current === tab.id ? 'page' : undefined}
+          onclick={() => (current = tab.id)}
+        >
+          <span class="icon">{@html tab.icon}</span>
+          <span class="label">{tab.label}</span>
+        </button>
+      {/each}
+    </nav>
+  </div>
+{/if}
