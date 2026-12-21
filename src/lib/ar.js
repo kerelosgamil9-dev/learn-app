@@ -32,8 +32,11 @@ export const ar = {
     }
   },
   path: {
+    course: 'الكورس',
     unit: 'الوحدة',
-    unavailable: 'قريباً'
+    start: 'ابدأ',
+    unavailable: 'قريباً',
+    locked: 'يفتح بعد إنهاء الدرس السابق'
   },
   // Short label above the title of each explanation step.
   kinds: {

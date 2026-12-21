@@ -9,5 +9,8 @@ export const icons = {
   library: wrap('<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>'),
   me: wrap('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
   close: wrap('<path d="M6 6l12 12"/><path d="M18 6L6 18"/>'),
-  chevron: wrap('<path d="M15 5l-7 7 7 7"/>')
+  chevron: wrap('<path d="M15 5l-7 7 7 7"/>'),
+  play: wrap('<path d="M8 5v14l11-7z" fill="currentColor"/>'),
+  check: wrap('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  lock: wrap('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')
 };

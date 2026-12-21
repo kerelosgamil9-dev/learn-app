@@ -1,44 +1,85 @@
 <script>
   import { getCourses } from '../lib/content.js';
+  import { isDone } from '../lib/progress.svelte.js';
   import { ar } from '../lib/ar.js';
   import { icons } from '../lib/icons.js';
   import { minutesLabel } from '../lib/text.js';
 
   let { onopen } = $props();
 
-  const courses = getCourses('ar');
+  // Horizontal shifts that make the buttons wind like a path.
+  const SHIFTS = [0, 38, 58, 38, 0, -38, -58, -38];
+
+  // Give every lesson its position on the winding path (continues across units).
+  const courses = getCourses('ar').map((course) => {
+    let n = 0;
+    return {
+      ...course,
+      units: course.units.map((unit) => ({
+        ...unit,
+        lessons: unit.lessons.map((lesson) => ({ ...lesson, shift: SHIFTS[n++ % SHIFTS.length] }))
+      }))
+    };
+  });
+
+  // Linear map: done lessons, then ONE current lesson, then locked lessons.
+  function statusMap(course) {
+    const map = {};
+    let currentFound = false;
+    for (const unit of course.units) {
+      for (const lesson of unit.lessons) {
+        if (!lesson.available) map[lesson.id] = 'locked';
+        else if (isDone(lesson.id)) map[lesson.id] = 'done';
+        else if (!currentFound) {
+          map[lesson.id] = 'current';
+          currentFound = true;
+        } else map[lesson.id] = 'locked';
+      }
+    }
+    return map;
+  }
+
+  const statuses = $derived(Object.fromEntries(courses.map((c) => [c.id, statusMap(c)])));
+
+  const iconFor = { current: icons.play, done: icons.check, locked: icons.lock };
 </script>
 
 <div class="path">
-  <header>
-    <h1>{ar.screens.path.title}</h1>
-  </header>
-
   {#each courses as course (course.id)}
     <section class="course">
-      <h2 class="course-title">{course.title}</h2>
-      <p class="muted">{course.description}</p>
+      <header class="course-head">
+        <span class="eyebrow">{ar.path.course}</span>
+        <h1>{course.title}</h1>
+        <p>{course.description}</p>
+      </header>
 
       {#each course.units as unit, ui (unit.id)}
         <div class="unit">
-          <div class="unit-head">
-            <span class="unit-no">{ar.path.unit} {ui + 1}</span>
-            <h3>{unit.title}</h3>
+          <div class="banner">
+            <span class="banner-no">{ar.path.unit} {ui + 1}</span>
+            <h2>{unit.title}</h2>
             <p>{unit.description}</p>
           </div>
 
-          <ol class="lessons">
-            {#each unit.lessons as lesson, li (lesson.id)}
-              <li>
-                <button type="button" class="lesson-btn" disabled={!lesson.available} onclick={() => onopen(lesson.id)}>
-                  <span class="node">{li + 1}</span>
-                  <span class="lesson-text">
-                    <span class="lesson-title">{lesson.title}</span>
-                    <span class="lesson-meta">
-                      {lesson.available ? minutesLabel(lesson.minutes) : ar.path.unavailable}
-                    </span>
+          <ol class="nodes">
+            {#each unit.lessons as lesson (lesson.id)}
+              {@const status = statuses[course.id][lesson.id]}
+              <li style="--shift: {lesson.shift}px">
+                <button
+                  type="button"
+                  class="node-btn {status}"
+                  disabled={status === 'locked'}
+                  aria-label={lesson.title}
+                  onclick={() => onopen(lesson.id)}
+                >
+                  {#if status === 'current'}
+                    <span class="start-chip">{ar.path.start}</span>
+                  {/if}
+                  <span class="circle">{@html iconFor[status]}</span>
+                  <span class="label">{lesson.title}</span>
+                  <span class="meta">
+                    {#if !lesson.available}{ar.path.unavailable}{:else}{minutesLabel(lesson.minutes)}{/if}
                   </span>
-                  <span class="go">{@html icons.chevron}</span>
                 </button>
               </li>
             {/each}
@@ -52,136 +93,179 @@
 <style>
   .path {
     display: grid;
-    gap: 22px;
+    gap: 24px;
     max-width: 640px;
     margin-inline: auto;
   }
 
-  .course {
+  .course-head {
     display: grid;
-    gap: 12px;
+    gap: 6px;
   }
 
-  .course-title {
-    margin: 0;
-    font-size: 1.3rem;
-    line-height: 1.5;
-  }
-
-  .course .muted {
-    margin: -6px 0 0;
-  }
-
-  .unit {
-    display: grid;
-    gap: 10px;
-    padding: 16px;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: var(--surface);
-  }
-
-  .unit-no {
+  .eyebrow {
+    justify-self: start;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 16%, var(--surface));
     color: var(--primary);
     font-size: 0.8rem;
     font-weight: 700;
   }
 
-  .unit h3 {
+  .course-head h1 {
     margin: 0;
-    font-size: 1.1rem;
+  }
+
+  .course-head p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  .unit {
+    display: grid;
+    gap: 18px;
+  }
+
+  /* The unit banner stays at the top while you scroll through the unit. */
+  .banner {
+    position: sticky;
+    top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    z-index: 2;
+    display: grid;
+    gap: 2px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: var(--primary);
+    color: var(--on-primary);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--primary) 65%, black);
+  }
+
+  .banner-no {
+    font-size: 0.8rem;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+
+  .banner h2 {
+    margin: 0;
+    font-size: 1.15rem;
     line-height: 1.5;
   }
 
-  .unit-head p {
+  .banner p {
     margin: 0;
-    color: var(--muted);
-    font-size: 0.9rem;
-    line-height: 1.7;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    opacity: 0.9;
   }
 
-  .lessons {
+  .nodes {
+    display: grid;
+    gap: 24px;
+    justify-items: center;
     margin: 0;
-    padding: 0;
+    padding: 6px 0 12px;
     list-style: none;
   }
 
-  .lessons li {
+  .nodes li {
+    transform: translateX(var(--shift, 0px));
+  }
+
+  .node-btn {
     position: relative;
-  }
-
-  .lessons li:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    inset-inline-start: 26px;
-    top: 56px;
-    width: 3px;
-    height: 18px;
-    background: var(--line);
-  }
-
-  .lesson-btn {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    width: 100%;
-    min-height: 64px;
-    padding: 8px 6px;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: 150px;
+    padding: 0;
     border: 0;
-    border-radius: 14px;
     background: none;
     color: var(--text);
     font: inherit;
-    text-align: start;
     cursor: pointer;
   }
 
-  .lesson-btn:disabled {
-    opacity: 0.5;
+  .node-btn.current {
+    margin-top: 30px;
+  }
+
+  .node-btn:disabled {
     cursor: default;
   }
 
-  .lesson-btn:focus-visible {
-    outline: 3px solid var(--primary);
-    outline-offset: 2px;
-  }
-
-  .node {
-    flex: none;
+  .circle {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 76px;
+    height: 76px;
     border-radius: 50%;
     background: var(--primary);
     color: var(--on-primary);
-    font-weight: 700;
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 22%, transparent);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--primary) 65%, black);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
   }
 
-  .lesson-text {
-    display: grid;
-    flex: 1;
-    line-height: 1.5;
+  .circle :global(svg) {
+    width: 34px;
+    height: 34px;
   }
 
-  .lesson-title {
-    font-weight: 700;
+  .current .circle {
+    box-shadow:
+      0 6px 0 color-mix(in srgb, var(--primary) 65%, black),
+      0 0 0 9px color-mix(in srgb, var(--primary) 22%, transparent);
   }
 
-  .lesson-meta {
+  .done .circle {
+    background: var(--success);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--success) 65%, black);
+  }
+
+  .locked .circle {
+    background: var(--surface-2);
     color: var(--muted);
+    box-shadow: 0 6px 0 var(--line);
+  }
+
+  .node-btn:not(:disabled):active .circle {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--primary) 65%, black);
+  }
+
+  .node-btn:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 6px;
+    border-radius: 18px;
+  }
+
+  .start-chip {
+    position: absolute;
+    top: -34px;
+    padding: 0 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--primary);
     font-size: 0.85rem;
+    font-weight: 700;
   }
 
-  .go {
-    flex: none;
+  .label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  .locked .label {
     color: var(--muted);
   }
 
-  .go :global(svg) {
-    display: block;
-    width: 22px;
-    height: 22px;
+  .meta {
+    color: var(--muted);
+    font-size: 0.78rem;
   }
 </style>
