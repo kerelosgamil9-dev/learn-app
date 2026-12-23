@@ -44,7 +44,7 @@ export function getCourses(lang = 'ar') {
               const lesson = lessons[lang] && lessons[lang][id];
               return {
                 id,
-                title: lesson ? lesson.title : lid,
+                title: lesson ? lesson.title : (ut && ut.lessonTitles && ut.lessonTitles[lid]) || lid,
                 minutes: lesson ? lesson.minutes : 0,
                 available: Boolean(lesson)
               };

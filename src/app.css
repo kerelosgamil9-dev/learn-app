@@ -226,3 +226,116 @@ h1 {
   line-height: 1.6;
   unicode-bidi: isolate;
 }
+
+/* Shared by the lesson player screens */
+.btn {
+  flex: 1;
+  min-height: 50px;
+  border: 1.5px solid var(--primary);
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn.secondary {
+  background: transparent;
+  color: var(--primary);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.player-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 20px 28px;
+}
+
+.player-article {
+  display: grid;
+  gap: 14px;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.player-bar {
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px;
+  padding-bottom: calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.player-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.player-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* Feedback boxes after answering a question */
+.fb {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 6px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  line-height: 1.9;
+}
+
+.fb::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 5px;
+  background: var(--primary);
+}
+
+.fb.note {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.fb.note::before {
+  background: var(--accent);
+}
+
+.fb.ok {
+  background: color-mix(in srgb, var(--success) 14%, var(--surface));
+}
+
+.fb.ok::before {
+  background: var(--success);
+}
+
+.fb.bad {
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+}
+
+.fb.bad::before {
+  background: var(--danger);
+}

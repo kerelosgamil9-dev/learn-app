@@ -8,7 +8,7 @@ const root = resolve(process.argv[2] ?? join(fileURLToPath(new URL('.', import.m
 
 const errors = [];
 const warnings = [];
-const stats = { courses: 0, units: 0, lessons: 0, steps: 0, exercises: 0 };
+const stats = { courses: 0, units: 0, lessons: 0, planned: 0, steps: 0, exercises: 0 };
 
 const err = (file, msg) => errors.push(`${file}: ${msg}`);
 const warn = (file, msg) => warnings.push(`${file}: ${msg}`);
@@ -259,6 +259,8 @@ for (const course of readdirSync(root).filter((n) => statSync(join(root, n)).isD
     if (m) languages.add(m[1]);
   }
 
+  const arCourse = existsSync(join(cdir, 'course.ar.json')) ? readJson(join(cdir, 'course.ar.json'), `${course}/course.ar.json`) : (err(`${course}/course.ar.json`, 'missing'), null);
+
   for (const unit of structure.units) {
     stats.units += 1;
     if (!/^u\d{2}$/.test(unit?.id ?? '')) err(cfile, `unit id «${unit?.id}» must look like u01`);
@@ -270,7 +272,9 @@ for (const course of readdirSync(root).filter((n) => statSync(join(root, n)).isD
       const arFile = `${course}/${unit.id}/${lid}.ar.json`;
       const arPath = join(cdir, unit.id, `${lid}.ar.json`);
       if (!existsSync(arPath)) {
-        err(arFile, 'listed in course.json but the Arabic lesson file is missing');
+        const plannedTitle = arCourse && arCourse.units && arCourse.units[unit.id] && arCourse.units[unit.id].lessonTitles && arCourse.units[unit.id].lessonTitles[lid];
+        if (isStr(plannedTitle)) stats.planned += 1;
+        else err(arFile, 'listed in course.json but the lesson file is missing (for a planned lesson, add its title under lessonTitles in course.ar.json)');
         continue;
       }
       const arLesson = readJson(arPath, arFile);
@@ -302,7 +306,7 @@ for (const course of readdirSync(root).filter((n) => statSync(join(root, n)).isD
   }
 
   // Arabic course titles
-  const ar = existsSync(join(cdir, 'course.ar.json')) ? readJson(join(cdir, 'course.ar.json'), `${course}/course.ar.json`) : (err(`${course}/course.ar.json`, 'missing'), null);
+  const ar = arCourse;
   if (ar) {
     if (ar.id !== course) err(`${course}/course.ar.json`, `id must be «${course}»`);
     checkText(`${course}/course.ar.json`, 'title', ar.title);
@@ -313,6 +317,10 @@ for (const course of readdirSync(root).filter((n) => statSync(join(root, n)).isD
       else {
         checkText(`${course}/course.ar.json`, `units.${unit.id}.title`, u.title);
         checkText(`${course}/course.ar.json`, `units.${unit.id}.description`, u.description);
+        for (const [lid, title] of Object.entries(u.lessonTitles ?? {})) {
+          if (!unit.lessons.includes(lid)) err(`${course}/course.ar.json`, `units.${unit.id}.lessonTitles: «${lid}» is not listed in course.json`);
+          checkText(`${course}/course.ar.json`, `units.${unit.id}.lessonTitles.${lid}`, title);
+        }
       }
     }
   }
@@ -321,7 +329,7 @@ for (const course of readdirSync(root).filter((n) => statSync(join(root, n)).isD
 // ---------------- report ----------------
 for (const w of warnings) console.log(`warning: ${w}`);
 for (const e of errors) console.log(`ERROR: ${e}`);
-console.log(`\nChecked ${stats.courses} course(s), ${stats.units} unit(s), ${stats.lessons} lesson(s), ${stats.steps} step(s), ${stats.exercises} exercise(s).`);
+console.log(`\nChecked ${stats.courses} course(s), ${stats.units} unit(s), ${stats.lessons} lesson(s) (${stats.planned} planned, not written yet), ${stats.steps} step(s), ${stats.exercises} exercise(s).`);
 if (errors.length > 0) {
   console.log(`${errors.length} error(s) found. Fix them and upload again.`);
   process.exit(1);

@@ -1,7 +1,9 @@
 <script>
   import Blocks from './Blocks.svelte';
+  import ExerciseRunner from './ExerciseRunner.svelte';
   import { getLesson } from '../lib/content.js';
-  import { ar } from '../lib/ar.js';
+  import { markDone } from '../lib/progress.svelte.js';
+  import { ar, scoreText } from '../lib/ar.js';
   import { icons } from '../lib/icons.js';
   import { inline, stepsLeft } from '../lib/text.js';
 
@@ -9,38 +11,86 @@
 
   const lesson = $derived(getLesson(lessonId));
   const total = $derived(lesson ? lesson.steps.length : 0);
+  // Questions that belong to the lesson itself (ids starting with e). Review questions (r) come later.
+  const questions = $derived(lesson ? lesson.exercises.filter((e) => /^e/.test(e.id)) : []);
 
+  let phase = $state('steps'); // steps | exercises | result
   let index = $state(0);
-  let finished = $state(false);
+  let exIndex = $state(0);
+  let results = $state([]);
   let scroller = $state(null);
 
   const step = $derived(lesson ? lesson.steps[index] : null);
-  const percent = $derived(total ? Math.round(((finished ? total : index + 1) / total) * 100) : 0);
   const isLast = $derived(index === total - 1);
 
+  const percent = $derived.by(() => {
+    if (!lesson) return 0;
+    if (phase === 'steps') return Math.round(((index + 1) / total) * 100);
+    if (phase === 'exercises') return Math.round(((exIndex + 1) / questions.length) * 100);
+    return 100;
+  });
+
+  const countText = $derived.by(() => {
+    if (phase === 'steps') return `${index + 1} / ${total}`;
+    if (phase === 'exercises') return `${exIndex + 1} / ${questions.length}`;
+    return '';
+  });
+
+  const phaseLabel = $derived(
+    phase === 'steps' ? ar.lesson.phaseSteps : phase === 'exercises' ? ar.lesson.phaseQuestions : ar.lesson.phaseResult
+  );
+
   const note = $derived.by(() => {
-    if (finished || !lesson) return '';
+    if (phase !== 'steps' || !lesson) return '';
     if (isLast) return ar.lesson.lastStep;
     if (index === 0) return ar.lesson.start;
     if (index === Math.floor(total / 2)) return ar.lesson.halfway;
     return stepsLeft(total - index - 1);
   });
 
-  // Go back to the top of the page whenever the step changes.
+  const firstTryCount = $derived(results.filter((r) => r.firstTry).length);
+
+  const scoreMessage = $derived.by(() => {
+    if (results.length === 0) return '';
+    const ratio = firstTryCount / results.length;
+    if (ratio === 1) return ar.result.scoreAll;
+    if (ratio >= 0.5) return ar.result.scoreMost;
+    return ar.result.scoreFew;
+  });
+
+  const conceptRows = $derived(
+    lesson
+      ? lesson.concepts.map((c) => {
+          const items = results.filter((r) => r.concept === c.id);
+          return { id: c.id, title: c.title, good: items.length > 0 && items.every((r) => r.firstTry) };
+        })
+      : []
+  );
+
+  // Go back to the top of the page whenever the step or the phase changes.
   $effect(() => {
     void index;
-    void finished;
+    void phase;
     if (scroller) scroller.scrollTo({ top: 0 });
   });
 
   function next() {
-    if (isLast) finished = true;
+    if (isLast) phase = questions.length > 0 ? 'exercises' : 'result';
     else index += 1;
   }
 
   function back() {
-    if (finished) finished = false;
-    else if (index > 0) index -= 1;
+    if (index > 0) index -= 1;
+  }
+
+  function onFinish(res) {
+    results = res;
+    phase = 'result';
+  }
+
+  function finish() {
+    markDone(lessonId);
+    onexit();
   }
 </script>
 
@@ -52,25 +102,26 @@
     <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}>
       <span style="width: {percent}%"></span>
     </div>
-    <span class="count" aria-live="polite">{finished ? total : index + 1} / {total}</span>
+    <span class="phase">{phaseLabel}</span>
+    <span class="count" aria-live="polite">{countText}</span>
   </header>
 
   {#if !lesson}
-    <div class="content">
-      <article>
-        <p>{ar.lesson.missing}</p>
-      </article>
+    <div class="player-content">
+      <div class="player-article"><p>{ar.lesson.missing}</p></div>
     </div>
-    <footer class="bar">
-      <div class="actions">
+    <footer class="player-bar">
+      <div class="player-actions">
         <button type="button" class="btn primary" onclick={onexit}>{ar.lesson.backToPath}</button>
       </div>
     </footer>
+  {:else if phase === 'exercises'}
+    <ExerciseRunner exercises={questions} bind:index={exIndex} onfinish={onFinish} />
   {:else}
-    <div class="content" bind:this={scroller}>
-      {#key `${index}-${finished}`}
-        {#if !finished}
-          <article>
+    <div class="player-content" bind:this={scroller}>
+      {#key `${phase}-${index}`}
+        {#if phase === 'steps'}
+          <article class="player-article">
             <span class="kind">{ar.kinds[step.kind]}</span>
             <h2>{step.title}</h2>
             <Blocks blocks={step.blocks} />
@@ -82,33 +133,52 @@
             {/if}
           </article>
         {:else}
-          <article>
-            <span class="kind">{ar.lesson.doneKind}</span>
-            <h2>{ar.lesson.doneTitle}</h2>
-            <p>{ar.lesson.doneBody}</p>
-            <ul class="goals">
-              {#each lesson.objectives as goal, i (i)}
-                <li>{@html inline(goal)}</li>
+          <article class="player-article">
+            <span class="kind">{ar.result.kind}</span>
+            <h2>{ar.result.title}</h2>
+            <div class="score">
+              <strong>{firstTryCount} / {results.length}</strong>
+              <span>{scoreText(firstTryCount, results.length)}</span>
+            </div>
+            <p>{scoreMessage}</p>
+
+            <h3>{ar.result.concepts}</h3>
+            <ul class="concepts">
+              {#each conceptRows as c (c.id)}
+                <li><span class="tag" class:good={c.good}>{c.good ? ar.result.conceptGood : ar.result.conceptReview}</span> {c.title}</li>
               {/each}
             </ul>
+
+            {#if lesson.tryIt}
+              <section class="tryit">
+                <span class="kind">{ar.result.tryIt}</span>
+                <h3>{lesson.tryIt.title}</h3>
+                <p>{@html inline(lesson.tryIt.task)}</p>
+                {#if lesson.tryIt.note}
+                  <details class="deeper">
+                    <summary>{ar.result.afterTrying}</summary>
+                    <p>{@html inline(lesson.tryIt.note)}</p>
+                  </details>
+                {/if}
+              </section>
+            {/if}
           </article>
         {/if}
       {/key}
     </div>
 
-    <footer class="bar">
+    <footer class="player-bar">
       {#if note}
-        <p class="note">{note}</p>
+        <p class="player-note">{note}</p>
       {/if}
-      <div class="actions">
-        {#if finished}
-          <button type="button" class="btn secondary" onclick={back}>{ar.lesson.back}</button>
-          <button type="button" class="btn primary" onclick={onexit}>{ar.lesson.backToPath}</button>
-        {:else}
+      <div class="player-actions">
+        {#if phase === 'steps'}
           <button type="button" class="btn secondary" disabled={index === 0} onclick={back}>{ar.lesson.back}</button>
           <button type="button" class="btn primary" onclick={next}>
             {isLast ? ar.lesson.finish : ar.lesson.next}
           </button>
+        {:else}
+          <button type="button" class="btn primary" onclick={finish}>{ar.result.finish}</button>
         {/if}
       </div>
     </footer>
@@ -126,7 +196,7 @@
   .top {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     padding: 10px 16px;
     padding-top: calc(10px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
   }
@@ -149,6 +219,12 @@
     height: 24px;
   }
 
+  .close:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+  }
+
   .progress {
     flex: 1;
     height: 10px;
@@ -165,29 +241,23 @@
     transition: width 0.3s ease;
   }
 
+  .phase {
+    flex: none;
+    color: var(--primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
   .count {
     flex: none;
-    min-width: 3.4rem;
+    min-width: 2.8rem;
     color: var(--muted);
     font-size: 0.85rem;
     text-align: center;
     direction: ltr;
   }
 
-  .content {
-    flex: 1;
-    overflow-y: auto;
-    padding: 12px 20px 28px;
-  }
-
-  article {
-    display: grid;
-    gap: 14px;
-    max-width: 640px;
-    margin-inline: auto;
-  }
-
-  article p {
+  .player-article p {
     margin: 0;
     line-height: 1.95;
   }
@@ -208,13 +278,9 @@
     line-height: 1.5;
   }
 
-  .goals {
-    margin: 0;
-    padding-inline-start: 1.3rem;
-  }
-
-  .goals li {
-    line-height: 1.9;
+  h3 {
+    margin: 6px 0 0;
+    font-size: 1.05rem;
   }
 
   .deeper {
@@ -253,59 +319,50 @@
     content: '−';
   }
 
-  .bar {
-    display: grid;
-    gap: 8px;
-    padding: 10px 16px;
-    padding-bottom: calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-    border-top: 1px solid var(--line);
-    background: var(--surface);
+  .score {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--primary) 14%, var(--surface));
   }
 
-  .note {
+  .score strong {
+    font-size: 1.8rem;
+    direction: ltr;
+  }
+
+  .concepts {
+    display: grid;
+    gap: 8px;
     margin: 0;
-    color: var(--muted);
-    font-size: 0.9rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag {
+    display: inline-block;
+    min-width: 5.2rem;
+    margin-inline-end: 6px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 28%, var(--surface));
+    font-size: 0.8rem;
+    font-weight: 700;
     text-align: center;
   }
 
-  .actions {
-    display: flex;
+  .tag.good {
+    background: color-mix(in srgb, var(--success) 24%, var(--surface));
+  }
+
+  .tryit {
+    display: grid;
     gap: 10px;
-    width: 100%;
-    max-width: 640px;
-    margin-inline: auto;
-  }
-
-  .btn {
-    flex: 1;
-    min-height: 50px;
-    border: 1.5px solid var(--primary);
-    border-radius: 14px;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .btn.primary {
-    background: var(--primary);
-    color: var(--on-primary);
-  }
-
-  .btn.secondary {
-    background: transparent;
-    color: var(--primary);
-  }
-
-  .btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-
-  .btn:focus-visible,
-  .close:focus-visible,
-  summary:focus-visible {
-    outline: 3px solid var(--primary);
-    outline-offset: 2px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
   }
 </style>
