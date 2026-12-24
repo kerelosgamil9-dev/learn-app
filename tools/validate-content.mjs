@@ -70,6 +70,27 @@ function checkBlocks(file, where, blocks) {
         if (!CALLOUT_TONES.includes(b.tone)) err(file, `${at}: tone must be one of ${CALLOUT_TONES.join(', ')}`);
         checkText(file, at, b.text);
         break;
+      case 'timeline':
+        if (!Array.isArray(b.items) || b.items.length < 2 || b.items.length > 12) err(file, `${at}: timeline needs 2 to 12 items`);
+        else
+          b.items.forEach((it, j) => {
+            if (!isStr(it?.when)) err(file, `${at}.items[${j}]: needs when`);
+            checkText(file, `${at}.items[${j}].title`, it?.title);
+            if (it?.text !== undefined) checkText(file, `${at}.items[${j}].text`, it.text);
+          });
+        break;
+      case 'compare':
+        for (const side of ['left', 'right']) {
+          const part = b[side];
+          if (!isObj(part)) {
+            err(file, `${at}: compare needs «${side}»`);
+            continue;
+          }
+          checkText(file, `${at}.${side}.title`, part.title, { arabic: false });
+          if (!Array.isArray(part.items) || part.items.length < 2 || part.items.length > 8) err(file, `${at}.${side}: needs 2 to 8 items`);
+          else part.items.forEach((it, j) => checkText(file, `${at}.${side}.items[${j}]`, it));
+        }
+        break;
       case 'image':
         if (!isStr(b.src)) err(file, `${at}: image needs src`);
         if (!isStr(b.alt)) err(file, `${at}: image needs alt text`);
