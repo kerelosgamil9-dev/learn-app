@@ -5,7 +5,7 @@
   import Settings from './components/Settings.svelte';
   import { ar } from './lib/ar.js';
   import { icons } from './lib/icons.js';
-  import { settings, save } from './lib/settings.svelte.js';
+  import { settings, save, applySettings } from './lib/settings.svelte.js';
 
   // The five main sections of the app (the bottom bar).
   const tabs = ['home', 'path', 'review', 'library', 'me'].map((id) => ({
@@ -43,13 +43,9 @@
 
   // Apply the appearance settings to the page.
   $effect(() => {
-    const root = document.documentElement;
-    if (settings.mode === 'auto') {
-      root.removeAttribute('data-theme');
-    } else {
-      root.setAttribute('data-theme', settings.mode);
-    }
-    root.setAttribute('data-size', settings.size);
+    void settings.mode;
+    void settings.size;
+    applySettings();
     save();
   });
 </script>

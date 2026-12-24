@@ -1,5 +1,7 @@
 <script>
   import { settings } from '../lib/settings.svelte.js';
+  import { storageName } from '../lib/storage.js';
+  import { ar } from '../lib/ar.js';
 
   const modes = [
     { id: 'auto', label: 'تلقائي' },
@@ -52,5 +54,10 @@
         </button>
       {/each}
     </div>
+  </section>
+
+  <section>
+    <h2 class="group-title">{ar.settings.storageTitle}</h2>
+    <p class="muted">{storageName() === 'sqlite' ? ar.settings.storageSqlite : ar.settings.storageBrowser}</p>
   </section>
 </div>

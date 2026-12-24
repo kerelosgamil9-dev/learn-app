@@ -31,6 +31,11 @@ export const ar = {
       body: 'ستظهر هنا إنجازاتك وشهاداتك وإعداداتك.'
     }
   },
+  settings: {
+    storageTitle: 'مكان حفظ تقدّمك',
+    storageSqlite: 'قاعدة بيانات SQLite على جهازك',
+    storageBrowser: 'تخزين المتصفح (مؤقت)'
+  },
   path: {
     course: 'الكورس',
     unit: 'الوحدة',

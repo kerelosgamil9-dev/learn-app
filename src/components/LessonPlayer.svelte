@@ -88,8 +88,13 @@
     phase = 'result';
   }
 
-  function finish() {
-    markDone(lessonId);
+  async function finish() {
+    const summary = {
+      firstTry: firstTryCount,
+      total: results.length,
+      concepts: Object.fromEntries(conceptRows.map((c) => [c.id, c.good]))
+    };
+    await markDone(lessonId, summary);
     onexit();
   }
 </script>

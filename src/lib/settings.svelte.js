@@ -1,23 +1,25 @@
-// Appearance settings. Saved in the browser for now; the real storage layer replaces this later.
-const KEY = 'learn-app-settings';
-const defaults = { mode: 'auto', size: 'm' };
+// Appearance settings. Saved through the storage layer.
+import { getJSON, setJSON } from './storage.js';
 
-function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return { ...defaults, ...JSON.parse(raw) };
-  } catch (error) {
-    // Storage may be unavailable. Use the defaults.
+const KEY = 'settings';
+
+export const settings = $state({ mode: 'auto', size: 'm' });
+
+export async function loadSettings() {
+  const data = await getJSON(KEY, null);
+  if (data && typeof data === 'object') {
+    if (['auto', 'light', 'dark'].includes(data.mode)) settings.mode = data.mode;
+    if (['s', 'm', 'l'].includes(data.size)) settings.size = data.size;
   }
-  return { ...defaults };
 }
 
-export const settings = $state(load());
+export function applySettings() {
+  const root = document.documentElement;
+  if (settings.mode === 'auto') root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme', settings.mode);
+  root.setAttribute('data-size', settings.size);
+}
 
 export function save() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
-  } catch (error) {
-    // Ignore: the settings only need to be remembered when storage is available.
-  }
+  return setJSON(KEY, { v: 1, mode: settings.mode, size: settings.size });
 }
