@@ -30,7 +30,12 @@ function browserBackend() {
 }
 
 async function sqliteBackend() {
-  const { CapacitorDataStorageSqlite } = await import('@capgo/capacitor-data-storage-sqlite');
+  const plugin = await import('@capgo/capacitor-data-storage-sqlite');
+  // The plugin's object is named CapgoCapacitorDataStorageSqlite (older docs call it CapacitorDataStorageSqlite).
+  const CapacitorDataStorageSqlite = plugin.CapgoCapacitorDataStorageSqlite || plugin.CapacitorDataStorageSqlite;
+  if (!CapacitorDataStorageSqlite) {
+    throw new Error('plugin object not found, available: ' + Object.keys(plugin).join(', '));
+  }
   try {
     await CapacitorDataStorageSqlite.openStore({ database: 'learnapp', table: 'kv', encrypted: false, mode: 'no-encryption' });
   } catch (first) {
