@@ -9,7 +9,10 @@ const PREFIX = 'learn-app:';
 const LEGACY = { progress: 'learn-app-progress', settings: 'learn-app-settings' };
 
 let backend = null;
+let detail = '';
 let queue = Promise.resolve();
+
+const messageOf = (error) => String((error && error.message) || error);
 
 function browserBackend() {
   return {
@@ -28,7 +31,15 @@ function browserBackend() {
 
 async function sqliteBackend() {
   const { CapacitorDataStorageSqlite } = await import('@capgo/capacitor-data-storage-sqlite');
-  await CapacitorDataStorageSqlite.openStore({ database: 'learnapp', table: 'kv' });
+  try {
+    await CapacitorDataStorageSqlite.openStore({ database: 'learnapp', table: 'kv', encrypted: false, mode: 'no-encryption' });
+  } catch (first) {
+    await CapacitorDataStorageSqlite.openStore({ database: 'learnapp', table: 'kv' });
+  }
+  // Prove that the database really works before trusting it.
+  await CapacitorDataStorageSqlite.set({ key: '__check', value: 'ok' });
+  const check = await CapacitorDataStorageSqlite.get({ key: '__check' });
+  if (!check || check.value !== 'ok') throw new Error('the SQLite self-check failed');
   return {
     name: 'sqlite',
     async get(key) {
@@ -65,9 +76,15 @@ async function migrateLegacy() {
 export async function initStorage() {
   if (backend) return;
   try {
-    if (Capacitor.isNativePlatform()) backend = await sqliteBackend();
+    if (Capacitor.isNativePlatform()) {
+      backend = await sqliteBackend();
+      detail = 'OK';
+    } else {
+      detail = 'platform: ' + Capacitor.getPlatform();
+    }
   } catch (error) {
     console.warn('SQLite is not available, using browser storage', error);
+    detail = 'SQLite error: ' + messageOf(error);
     backend = null;
   }
   if (!backend) backend = browserBackend();
@@ -76,6 +93,11 @@ export async function initStorage() {
 
 export function storageName() {
   return backend ? backend.name : 'none';
+}
+
+// Short technical note shown in the settings screen (helps us find problems quickly).
+export function storageDetail() {
+  return detail;
 }
 
 export async function getJSON(key, fallback = null) {

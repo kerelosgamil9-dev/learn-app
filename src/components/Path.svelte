@@ -131,7 +131,7 @@
   /* The unit banner stays at the top while you scroll through the unit. */
   .banner {
     position: sticky;
-    top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    top: 0;
     z-index: 2;
     display: grid;
     gap: 2px;

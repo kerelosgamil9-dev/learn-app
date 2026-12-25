@@ -1,6 +1,6 @@
 <script>
   import { settings } from '../lib/settings.svelte.js';
-  import { storageName } from '../lib/storage.js';
+  import { storageName, storageDetail } from '../lib/storage.js';
   import { ar } from '../lib/ar.js';
 
   const modes = [
@@ -59,5 +59,8 @@
   <section>
     <h2 class="group-title">{ar.settings.storageTitle}</h2>
     <p class="muted">{storageName() === 'sqlite' ? ar.settings.storageSqlite : ar.settings.storageBrowser}</p>
+    {#if storageDetail()}
+      <p class="muted small" dir="ltr">{storageDetail()}</p>
+    {/if}
   </section>
 </div>

@@ -89,13 +89,24 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+  /* The space under the phone's status bar belongs to the shell, so scrolled content never shows behind it. */
+  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
 }
 
 .screen {
   flex: 1;
   overflow-y: auto;
-  padding: 24px 20px;
-  padding-top: calc(24px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+  /* No top padding here: it would make sticky items stop with a gap above them. */
+  padding: 0 20px 24px;
+}
+
+.screen > * {
+  margin-top: 24px;
+}
+
+.small {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
 }
 
 h1 {
